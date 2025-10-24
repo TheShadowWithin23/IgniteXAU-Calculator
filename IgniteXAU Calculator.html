@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IgniteXAU Set File Settings Calculator</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121833;
+      --text: #e6e8f2;
+      --muted: #9aa3ba;
+      --accent: #6ea8ff;
+      --good: #27c093;
+      --warn: #ffb347;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 70% -10%, #1a2559 0%, transparent 60%), var(--bg);
+      color: var(--text);
+      min-height: 100svh; display: grid; place-items: center; padding: 24px;
+    }
+    .card {
+      width: 100%; max-width: 720px; background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    header { padding: 22px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); }
+    header h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+    .content { padding: 22px 24px; display: grid; gap: 22px; }
+
+    .input-row { display: grid; gap: 10px; }
+    .input-row label { font-weight: 600; font-size: 14px; letter-spacing: .2px; color: var(--muted); }
+    .number-input {
+      display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px 12px;
+    }
+    .number-input input {
+      width: 100%; border: none; outline: none; padding: 12px 10px; font-size: 18px; color: var(--text);
+      background: transparent; appearance: textfield; text-align: left;
+    }
+    .number-input input::placeholder { color: #7381a9; }
+    .tag { font-size: 12px; color: var(--muted); background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 999px; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .tile {
+      background: var(--card); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 16px; display: grid; gap: 8px;
+    }
+    .k { font-size: 12px; color: var(--muted); letter-spacing: .2px; }
+    .v { font-size: 24px; font-weight: 700; }
+    .v small { font-weight: 600; font-size: 12px; color: var(--muted); margin-left: 6px; }
+
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .btn { cursor: pointer; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); color: var(--text); font-weight: 600; font-size: 13px; padding: 10px 12px; border-radius: 12px; }
+    .btn:hover { background: rgba(255,255,255,0.1); }
+
+    footer { padding: 10px 16px 18px; color: var(--muted); font-size: 12px; text-align: center; border-top: 1px solid rgba(255,255,255,0.08); }
+    .hl { color: var(--accent); font-weight: 700; }
+    .good { color: var(--good); }
+    .warn { color: var(--warn); }
+  </style>
+</head>
+<body>
+  <main class="card" role="region" aria-label="IgniteXAU Set File Settings Calculator">
+    <header>
+      <h1>IgniteXAU Set File Settings Calculator</h1>
+      <p>Enter an <span class="hl">account balance</span>. We’ll calculate the <strong>Lot Size</strong> and your <strong>Daily TP / DD</strong> targets (fixed at <strong>3%</strong> of balance).</p>
+    </header>
+
+    <section class="content">
+      <div class="input-row">
+        <label for="balance">Account balance</label>
+        <div class="number-input">
+          <input id="balance" inputmode="decimal" autocomplete="off" placeholder="e.g. 30000" aria-describedby="hint" />
+          <span class="tag" id="hint">Lot baseline: 0.15 lots @ 30,000 balance</span>
+        </div>
+      </div>
+
+      <div class="grid" aria-live="polite">
+        <div class="tile" id="lotTile">
+          <div class="k">Suggested Lot Size</div>
+          <div class="v" id="lotVal">0.00<span><small>lots</small></span></div>
+          <div class="actions">
+            <button class="btn" data-copy="lot">Copy lots</button>
+            <button class="btn" id="snap30">Snap to 30k baseline</button>
+            <button class="btn" id="roundLots">Round to 0.01</button>
+          </div>
+        </div>
+        <div class="tile">
+          <div class="k">Daily Take Profit Target</div>
+          <div class="v" id="tpVal">0 <small>3% of balance</small></div>
+          <div class="actions">
+            <button class="btn" data-copy="tp">Copy TP</button>
+            <button class="btn" id="tpAsPct">Show as %</button>
+            <span></span>
+          </div>
+        </div>
+        <div class="tile">
+          <div class="k">Daily Drawdown Limit</div>
+          <div class="v" id="ddVal">0 <small>3% of balance</small></div>
+          <div class="actions">
+            <button class="btn" data-copy="dd">Copy DD</button>
+            <button class="btn" id="ddAsPct">Show as %</button>
+            <span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes" style="padding: 0 24px 24px; color: var(--muted); font-size: 14px; line-height: 1.6;">
+      <h2 style="font-size: 16px; color: var(--accent); margin-bottom: 8px;">Important Notes</h2>
+      <p>It is recommended to change your <strong>Daily TP</strong> and <strong>Daily DD</strong> only once per week — for example, on <strong>Friday</strong> after the bot has finished trading, or on <strong>Monday</strong> before the bot starts for the week.</p>
+      <p>If you prefer, you can update these values daily. However, this will require more frequent interaction with the bot, so it depends on how <strong>hands-free</strong> you would like your setup to be.</p>
+    </section>
+
+    <footer>
+      Lot scaling formula: <code>lots = (balance / 30,000) × 0.15</code> · TP &amp; DD each fixed at <span class="hl">3%</span> of balance. Currency-agnostic.
+    </footer>
+  </main>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+    const balanceInput = $('#balance');
+    const lotVal = $('#lotVal');
+    const tpVal = $('#tpVal');
+    const ddVal = $('#ddVal');
+
+    const BASE_BAL = 30000;
+    const BASE_LOT = 0.15;
+    const PCT = 0.03;
+
+    function parseBalance(raw) {
+      if (!raw) return 0;
+      let s = String(raw).trim();
+      s = s.replace(/[^0-9.,-]/g, '');
+      if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+      if (s.includes(',') && !s.includes('.')) s = s.replace(/,/g, '');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : Math.max(0, n);
+    }
+
+    function compute(balance) {
+      const lotsRaw = (balance / BASE_BAL) * BASE_LOT;
+      const lots = Math.ceil(lotsRaw * 100) / 100;
+      const tp = Math.round(balance * PCT);
+      const dd = Math.round(balance * PCT);
+      return { lots, tp, dd };
+    }
+
+    function render() {
+      const bal = parseBalance(balanceInput.value);
+      const { lots, tp, dd } = compute(bal);
+      lotVal.innerHTML = `${lots.toFixed(2)}<span><small>lots</small></span>`;
+      tpVal.innerHTML = `${tp} <small>3% of balance</small>`;
+      ddVal.innerHTML = `${dd} <small>3% of balance</small>`;
+    }
+
+    function copyText(kind) {
+      const bal = parseBalance(balanceInput.value);
+      const { lots, tp, dd } = compute(bal);
+      let txt = '';
+      if (kind === 'lot') txt = lots.toFixed(2);
+      if (kind === 'tp') txt = tp.toString();
+      if (kind === 'dd') txt = dd.toString();
+      navigator.clipboard.writeText(txt).then(() => { flash(kind); }).catch(() => {});
+    }
+
+    function flash(kind) {
+      const map = { lot: '#lotTile .v', tp: '#tpVal', dd: '#ddVal' };
+      const el = $(map[kind]);
+      if (!el) return;
+      el.animate([
+        { transform: 'scale(1)', filter: 'brightness(1)' },
+        { transform: 'scale(1.025)', filter: 'brightness(1.2)' },
+        { transform: 'scale(1)', filter: 'brightness(1)' }
+      ], { duration: 450, easing: 'ease' });
+    }
+
+    balanceInput.addEventListener('input', render);
+    document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', e => copyText(e.currentTarget.getAttribute('data-copy'))));
+
+    $('#snap30').addEventListener('click', () => { balanceInput.value = '30000'; render(); });
+    $('#roundLots').addEventListener('click', () => {
+      const bal = parseBalance(balanceInput.value);
+      const lots = Math.ceil(((bal / BASE_BAL) * BASE_LOT) * 100) / 100;
+      lotVal.innerHTML = `${lots.toFixed(2)}<span><small>lots</small></span>`;
+    });
+    $('#tpAsPct').addEventListener('click', () => { tpVal.innerHTML = `3% <small>of balance</small>`; });
+    $('#ddAsPct').addEventListener('click', () => { ddVal.innerHTML = `3% <small>of balance</small>`; });
+
+    render();
+    balanceInput.focus();
+  </script>
+</body>
+</html>
